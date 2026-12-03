@@ -43,7 +43,7 @@ services:
   # want a trusted cert instead.
   traefik:
     <<: *hardened
-    image: traefik:v3.7
+    image: traefik:v3.8
     container_name: traefik
     user: "65534:65534"
     read_only: true
