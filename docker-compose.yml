@@ -422,7 +422,7 @@ services:
   stream-tls-sbs: &stream-tls
     <<: *hardened
     profiles: [stream-tls]
-    image: ghostunnel/ghostunnel:v1.11.5
+    image: ghostunnel/ghostunnel:v1.12.0
     container_name: stream-tls-sbs
     user: "65534:65534"
     read_only: true
