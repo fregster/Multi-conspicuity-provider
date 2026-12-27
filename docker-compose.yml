@@ -365,6 +365,12 @@ services:
     user: "65534:65534"
     read_only: true
     entrypoint: ["/stream/stream.sh"]
+    # The image's /healthcheck.sh needs s6, which this entrypoint skips, so it
+    # always failed. Healthy = an established beast_in connection (remote 30005).
+    healthcheck:
+      test: ["CMD-SHELL", "grep -q ':7535 01' /proc/net/tcp"]
+      interval: 60s
+      start_period: 60s
     networks:
       - adsb
     depends_on:
@@ -699,6 +705,11 @@ services:
       - SDR_FLARM_PPM=${SDR_FLARM_PPM:-0}
       - SDR_FLARM_SERIAL=${SDR_FLARM_SERIAL}
       - OGN_CALLSIGN=${OGN_CALLSIGN}
+    # Unhealthy while entrypoint.sh is still waiting for the SDR to be attached,
+    # so the landing page shows it. Recovery is sdr-watchdog's job, not healer's.
+    healthcheck:
+      test: ["CMD", "grep", "-qx", "ogn-rf", "/proc/1/comm"]
+      interval: 30s
     ports:
       - "${OGN_RF_STATUS_PORT:-8081}:8080"
 

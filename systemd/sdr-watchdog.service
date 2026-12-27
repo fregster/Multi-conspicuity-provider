@@ -1,0 +1,8 @@
+[Unit]
+Description=Recover an RTL-SDR that has dropped off USB
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=SDR_WATCHDOG_ENV=__PROJECT_DIR__/.env
+ExecStart=/usr/local/sbin/sdr-watchdog
