@@ -12,10 +12,11 @@ mkdir -p "$tmp/bin" "$tmp/root/etc/modprobe.d" "$tmp/root/sys/module"
 printf '#!/bin/sh
 echo "$*" >> "%s/calls"
 case "$1" in
-    tee) cat > "%s/unit" ;;
+    tee) cat >> "%s/unit" ;;
+    apt-get) [ ! -f "%s/offline" ] ;;
     modinfo) [ -f "%s/dvb" ] ;;
     modprobe) [ ! -f "%s/busy" ] ;;
-esac\n' "$tmp" "$tmp" "$tmp" "$tmp" > "$tmp/bin/sudo"
+esac\n' "$tmp" "$tmp" "$tmp" "$tmp" "$tmp" > "$tmp/bin/sudo"
 chmod +x "$tmp/bin/sudo"
 # run ANSWER: install.sh's output, its prompt answered with ANSWER (none: stdin closed).
 run() {
@@ -56,7 +57,10 @@ did "install -m 0755 systemd/net-watchdog.sh /usr/local/sbin/net-watchdog"
 did "journalctl --flush"
 did "systemctl daemon-reload"
 did "systemctl enable multi-conspicuity-provider.service"
-did "systemctl enable --now net-watchdog.timer"
+did "systemctl enable --now net-watchdog.timer sdr-watchdog.timer"
+did "install -m 0755 systemd/sdr-watchdog.sh /usr/local/sbin/sdr-watchdog"
+grep -qxF "Environment=SDR_WATCHDOG_ENV=$repo/.env" "$tmp/unit"
+did "apt-get install -y --no-install-recommends uhubctl"
 didnt "$blacklist"
 says "$out" "sudo systemctl status  multi-conspicuity-provider.service"
 
@@ -84,9 +88,15 @@ for answer in n none; do
     didnt "$blacklist"
 done
 
-# Already blacklisted: no prompt.
+# Already blacklisted: no prompt, but a driver still in memory is unloaded.
 echo "blacklist dvb_usb_rtl28xxu" > "$tmp/root/etc/modprobe.d/other.conf"
 out=$(run none)
 grep -q "not blacklisted" <<< "$out" && exit 1
 didnt "$blacklist"
+didnt "modprobe -r"
+mkdir "$tmp/root/sys/module/rtl2832"
+touch "$tmp/offline"
+out=$(run none)
+says "$out" "Couldn't install uhubctl"
+did "modprobe -r rtl2832"
 echo ok
